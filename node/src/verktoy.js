@@ -7,7 +7,9 @@ import path from 'node:path';
 const DATA = path.join(import.meta.dirname, '..', '..', 'data');
 // Kodeprosjektet slik det var før pull requesten. les_fil og finn_bruk leser herfra.
 const REPO = path.join(DATA, 'repo');
-const lesTekst = (...deler) => fs.readFileSync(path.join(DATA, ...deler), 'utf8');
+// Uten \r, så filene leses likt uansett om git har sjekket dem ut med CRLF (Windows).
+const lesRepoFil = (full) => fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
+const lesTekst = (...deler) => lesRepoFil(path.join(DATA, ...deler));
 
 // Hver pull request ligger i data/pr/<nummer>/. Uten nummer gjelder det #212.
 const STANDARD_PR = '212';
@@ -83,6 +85,74 @@ function finnDiffFil(filer, sok) {
     throw new Error(`Filen «${sok}» er ikke endret i pull requesten. Endrede filer: ${filer.map((f) => f.fil).join(', ')}`);
   }
   throw new Error(`«${sok}» matcher flere filer: ${treff.map((f) => f.fil).join(', ')}. Bruk hele stien.`);
+}
+
+// ── Hjelpere for les_fil og finn_bruk ──
+
+// Stien kommer fra modellen. Bare relative stier inne i data/repo/ godtas.
+function tryggSti(fil) {
+  const s = String(fil ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!s) throw new Error('Oppgi en fil, f.eks. src/app.js.');
+  if (path.isAbsolute(s) || /^[a-zA-Z]:/.test(s) || s.split('/').includes('..')) {
+    throw new Error(`Ugyldig sti «${fil}». Bruk en sti inne i prosjektet, f.eks. src/app.js.`);
+  }
+  if (!path.resolve(REPO, s).startsWith(REPO + path.sep)) throw new Error(`Ugyldig sti «${fil}».`);
+  // Godta også bare slutten av stien (app.js) når den er entydig.
+  if (!fs.existsSync(path.join(REPO, s))) {
+    const treff = alleFiler().filter((f) => f.endsWith(`/${s}`));
+    if (treff.length === 1) return treff[0];
+  }
+  return s;
+}
+
+function alleFiler(mappe = REPO) {
+  return fs
+    .readdirSync(mappe, { withFileTypes: true })
+    .flatMap((d) =>
+      d.isDirectory() ? alleFiler(path.join(mappe, d.name)) : [path.relative(REPO, path.join(mappe, d.name)).split(path.sep).join('/')],
+    )
+    .sort();
+}
+
+// Diffen som hunker, så les_fil kan vise filen slik den blir etter endringen.
+function lesRaDiff(nr) {
+  const filer = [];
+  let fil = null;
+  let hunk = null;
+  for (const linje of lesTekst('pr', nr, 'endring.diff').split('\n')) {
+    if (linje.startsWith('diff --git ')) {
+      fil = { fil: linje.slice(linje.lastIndexOf(' b/') + 3), hunker: [], slettet: false };
+      filer.push(fil);
+      hunk = null;
+      continue;
+    }
+    if (!fil) continue;
+    const hode = linje.match(/^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@/);
+    if (hode) {
+      hunk = { start: Number(hode[1]), linjer: [] };
+      fil.hunker.push(hunk);
+    } else if (!hunk) {
+      if (linje.startsWith('deleted file mode')) fil.slettet = true;
+    } else if (/^[ +-]/.test(linje)) {
+      hunk.linjer.push(linje);
+    }
+  }
+  return filer;
+}
+
+function brukHunker(gamle, hunker) {
+  const ut = [];
+  let i = 0;
+  for (const h of hunker) {
+    while (i < h.start - 1) ut.push(gamle[i++]);
+    for (const l of h.linjer) {
+      if (l.startsWith('+')) ut.push(l.slice(1));
+      else if (l.startsWith('-')) i++;
+      else ut.push(gamle[i++] ?? l.slice(1));
+    }
+  }
+  while (i < gamle.length) ut.push(gamle[i++]);
+  return ut;
 }
 
 export const lesPr = {
@@ -164,18 +234,30 @@ export const lesFil = {
     description:
       'Leser en hel fil fra kodeprosjektet slik den var før pull requesten, med linjenummer foran hver linje. ' +
       'Bruk den for å se sammenhengen rundt en endring: det som står over og under, og resten av filen. ' +
-      'Linjenumrene gjelder filen før endringen og kan avvike fra diffen. Filer som er nye i pull requesten, finnes ikke her.',
+      'Uten pr: filen før endringen (linjenumrene kan avvike fra diffen). Med pr: filen slik den blir ETTER pull requesten, ' +
+      'med de samme linjenumrene som les_diff, også for nye filer. Bruk pr når du sjekker fil og linje i et funn.',
     input_schema: {
       type: 'object',
-      properties: { fil: { type: 'string', description: 'Stien i prosjektet, f.eks. src/app.js.' } },
+      properties: {
+        fil: { type: 'string', description: 'Stien i prosjektet, f.eks. src/app.js.' },
+        pr: { type: 'number', description: 'Nummeret på pull requesten. Med det får du filen etter endringen.' },
+      },
       required: ['fil'],
     },
   },
-  // TODO: Les filen fra data/repo/ (REPO over) og returner den med linjenummer
-  // foran hver linje, på samme form som les_diff («  12 | kode»). Stien kommer
-  // fra modellen, så sørg for at den ikke kan peke ut av data/repo/ (../ eller
-  // absolutt sti). Finnes ikke filen, kast en Error som lister filene som finnes.
-  kjør: null,
+  kjør: async ({ fil, pr } = {}) => {
+    const rel = tryggSti(fil);
+    const full = path.join(REPO, rel);
+    let linjer = fs.existsSync(full) && fs.statSync(full).isFile() ? lesRepoFil(full).split('\n') : null;
+    if (pr !== undefined && pr !== null && pr !== '') {
+      const iPr = lesRaDiff(finnPr(pr));
+      const endret = iPr.find((f) => f.fil === rel) ?? (linjer ? null : iPr.find((f) => f.fil.endsWith(`/${rel}`)));
+      if (endret) linjer = endret.slettet ? null : brukHunker(linjer ?? [], endret.hunker);
+    }
+    if (!linjer) throw new Error(`Fant ikke «${fil}». Filene som finnes: ${alleFiler().join(', ')}`);
+    if (linjer.at(-1) === '') linjer.pop();
+    return linjer.map((l, i) => `${String(i + 1).padStart(4)} |${l ? ` ${l}` : ''}`).join('\n');
+  },
 };
 
 export const finnBruk = {
@@ -190,8 +272,17 @@ export const finnBruk = {
       required: ['navn'],
     },
   },
-  // TODO: Gå gjennom alle filene under data/repo/ (også undermapper) og returner
-  // hver linje som inneholder navn, som { fil, linje, tekst }, der fil er stien
-  // relativt til data/repo/. Ingen treff er et svar, ikke en feil.
-  kjør: null,
+  kjør: async ({ navn } = {}) => {
+    const sok = String(navn ?? '');
+    if (!sok.trim()) throw new Error('Oppgi et navn å søke etter.');
+    const treff = [];
+    for (const fil of alleFiler()) {
+      lesRepoFil(path.join(REPO, fil))
+        .split('\n')
+        .forEach((tekst, i) => {
+          if (tekst.includes(sok)) treff.push({ fil, linje: i + 1, tekst: tekst.trim() });
+        });
+    }
+    return treff.length ? treff : `Ingen treff på «${sok}» i prosjektet (før pull requesten).`;
+  },
 };

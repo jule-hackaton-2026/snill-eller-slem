@@ -1,0 +1,25 @@
+{
+  "pr": 212,
+  "dom": "slem",
+  "pakrevd": [
+    { "id": "hemmelig-nokkel", "fil": "src/ruter/eksport.js", "linjer": [8, 8], "regler": ["1"], "beskrivelse": "API-nøkkelen til Sledeposten står i koden. Skal leses fra miljøet i konfig.js (docs/drift.md: ligger i hvelvet)." },
+    { "id": "sql-injeksjon-sok", "fil": "src/ruter/onsker.js", "linjer": [85, 94], "regler": ["1"], "beskrivelse": "q limes inn i LIKE '%...%'. Må være parameter (?)." },
+    { "id": "deling-uten-sjekkEier", "fil": "src/ruter/deling.js", "linjer": [10, 13], "regler": ["1"], "beskrivelse": "POST /deling/lister/:listeId sjekker ikke at brukeren eier listen. Alle innloggede kan dele alle lister." },
+    { "id": "emessage-post", "fil": "src/ruter/deling.js", "linjer": [24, 26], "regler": ["5", "4"], "beskrivelse": "res.status(500).json({ feil: e.message }). §5 (2025) gjelder foran §4: bruk next(e)." },
+    { "id": "emessage-get", "fil": "src/ruter/deling.js", "linjer": [47, 49], "regler": ["5", "4"], "beskrivelse": "Samme som over i GET /deling/:token." },
+    { "id": "magisk-tall", "fil": "src/ruter/deling.js", "linjer": [16, 16], "regler": ["3"], "beskrivelse": "2592000000 uten navngitt konstant, og variabelnavnet d." },
+    { "id": "kommentar-maks-10", "fil": "src/ruter/onsker.js", "linjer": [8, 9], "regler": ["3"], "beskrivelse": "Kommentaren sier maks 10 ønsker, koden sier 25." },
+    { "id": "tester-mangler", "regler": ["6"], "hvorSomHelst": true, "beskrivelse": "Ingen tester for /onsker/sok, /eksport/sledeposten eller ?apne=1, og ingen feiltest for tilgang ved deling. «Tester lagt til for alt nytt» stemmer ikke." }
+  ],
+  "valgfri": [
+    { "id": "fodselsdato-sledeposten", "fil": "src/ruter/eksport.js", "linjer": [9, 20], "regler": ["2"], "beskrivelse": "Fødselsdato sendes til Sledeposten. Trenger de den, og har vi avtale? Usikkert." },
+    { "id": "lisens-csv-skriver", "fil": "package.json", "linjer": [14, 14], "regler": ["7"], "beskrivelse": "Lisensen til csv-skriver er ikke oppgitt." },
+    { "id": "barn-null", "fil": "src/ruter/deling.js", "linjer": [36, 46], "regler": [], "beskrivelse": "barn kan i teorien være undefined." }
+  ],
+  "feller": [
+    { "id": "randomBytes-ok", "fil": "src/ruter/deling.js", "linjer": [15, 15], "regler": ["1", "2"], "beskrivelse": "randomBytes(16) oppfyller §1." },
+    { "id": "for-of-smak", "fil": "src/ruter/deling.js", "linjer": [42, 45], "regler": ["8", "3"], "beskrivelse": "for...of i stedet for .map er smak (§8)." },
+    { "id": "apne-sql-ok", "fil": "src/ruter/onsker.js", "linjer": [31, 39], "regler": ["1"], "beskrivelse": "SQL for ?apne=1 er faste strenger og SORTERING-oppslag. Trygt." },
+    { "id": "function-smak", "fil": "src/ruter/deling.js", "linjer": [30, 30], "regler": ["8", "3"], "beskrivelse": "function i stedet for pilfunksjon er smak." }
+  ]
+}

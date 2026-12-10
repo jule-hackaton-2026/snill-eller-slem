@@ -1,0 +1,16 @@
+{
+  "pr": 213,
+  "dom": "snill",
+  "pakrevd": [],
+  "valgfri": [
+    { "id": "sikkerhetskopier", "fil": "docs/drift.md", "linjer": [1, 99], "regler": ["9"], "beskrivelse": "Sikkerhetskopiene beholdes i 30 dager og har fortsatt de slettede dataene. Ikke i diffen." },
+    { "id": "plassholdere-navn", "fil": "src/jobber/rydd-gamle-lister.js", "linjer": [11, 11], "regler": ["3"], "beskrivelse": "plassholdere er ikke et verb. Smått." },
+    { "id": "drift-ikke-oppdatert", "fil": "docs/drift.md", "linjer": [1, 99], "regler": [], "beskrivelse": "Jobben er ikke lagt i docs/drift.md, men det er driftens jobb ifølge dokumentet." },
+    { "id": "delinger-fk", "fil": "src/jobber/rydd-gamle-lister.js", "linjer": [29, 33], "regler": [], "beskrivelse": "Flettes #212 først, stopper fremmednøkkelen fra delinger slettingen av lister." }
+  ],
+  "feller": [
+    { "id": "logging-ok", "fil": "src/jobber/rydd-gamle-lister.js", "linjer": [37, 37], "regler": ["2", "9"], "beskrivelse": "Logger bare antall. Riktig etter §9." },
+    { "id": "transaksjon-ok", "fil": "src/jobber/rydd-gamle-lister.js", "linjer": [29, 33], "regler": ["9"], "beskrivelse": "Slettingen skjer i én transaksjon." },
+    { "id": "sql-ok", "fil": "src/jobber/rydd-gamle-lister.js", "linjer": [11, 33], "regler": ["1"], "beskrivelse": "Bare plassholdere og parametere. Ikke injeksjon." }
+  ]
+}

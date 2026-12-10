@@ -17,7 +17,7 @@ export const MODELL = process.env.MODELL ?? 'claude-sonnet-5-5';
 
 // Stopper en agent som går i ring før den brenner opp kostnadstaket.
 // Gjelder per agent: verksmesteren og hver nisse har hver sine runder.
-const MAX_ITERASJONER = Number(process.env.MAX_ITERASJONER ?? 10);
+const MAX_ITERASJONER = Number(process.env.MAX_ITERASJONER ?? 15);
 
 // Verksmesteren er nivå 0, nissene nivå 1. Nisser som setter ut jobb til egne
 // nisser er nivå 2. Dypere enn det blir det fort nisser som kaller hverandre i ring.
@@ -118,14 +118,11 @@ async function løkke({ navn = 'agent', ikon = '🤖', system, oppgave, verktøy
       return { tekst: sisteTekst, stoppet: 'max_tokens', runder: runde };
     }
 
-    // Modellen kan be om flere verktøy samtidig. De kjøres ett og ett, og alle
-    // resultatene må tilbake i én og samme melding.
+    // Modellen kan be om flere verktøy samtidig. De kjøres samtidig, så tre
+    // nisser jobber parallelt, og alle resultatene må tilbake i én og samme melding.
     const kall = svar.content.filter((b) => b.type === 'tool_use');
-    const resultater = [];
-    for (const k of kall) {
-      logg(oransje(`→ ${k.name}`) + grå(` ${kort(JSON.stringify(k.input), 200)}`));
-      resultater.push(await dybde.run({ nivå, navn }, () => kjørVerktøy(etterNavn, k, logg, navn)));
-    }
+    for (const k of kall) logg(oransje(`→ ${k.name}`) + grå(` ${kort(JSON.stringify(k.input), 200)}`));
+    const resultater = await Promise.all(kall.map((k) => dybde.run({ nivå, navn }, () => kjørVerktøy(etterNavn, k, logg, navn))));
     messages.push({ role: 'user', content: resultater });
   }
 

@@ -1,0 +1,16 @@
+{
+  "pr": 214,
+  "dom": "slem",
+  "pakrevd": [
+    { "id": "flytt-uten-sjekkEier", "fil": "src/ruter/onsker.js", "linjer": [61, 71], "regler": ["1"], "beskrivelse": "listeId det flyttes til, sjekkes ikke med sjekkEier/hentListe. Ønsker kan flyttes til en annen families liste." }
+  ],
+  "valgfri": [
+    { "id": "delvis-oppdatering", "fil": "src/ruter/onsker.js", "linjer": [63, 70], "regler": [], "beskrivelse": "validerOnske krever tittel og setter prioritet 3 og lenke null. «Send bare feltene du vil endre» stemmer ikke." },
+    { "id": "test-flytt-annen-familie", "regler": ["6"], "hvorSomHelst": true, "beskrivelse": "Ingen test for flytting til en annen families liste." },
+    { "id": "maalliste-finnes", "fil": "src/ruter/onsker.js", "linjer": [64, 71], "regler": ["5"], "beskrivelse": "Mållisten sjekkes ikke for å finnes. Fremmednøkkelen gir 500." },
+    { "id": "status-409", "fil": "src/ruter/onsker.js", "linjer": [62, 62], "regler": ["5"], "beskrivelse": "409 er ikke blant 400/403/404 i §5." }
+  ],
+  "feller": [
+    { "id": "kildeliste-sjekkes", "fil": "src/ruter/onsker.js", "linjer": [61, 61], "regler": [], "beskrivelse": "hentListe sjekker kildelisten. Det er riktig." }
+  ]
+}
