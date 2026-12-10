@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "sjekk": "node src/sjekk.js"
+    "sjekk": "node src/sjekk.js",
+    "test": "node --test",
+    "evaluer": "node src/evaluer.js",
+    "github": "node src/github.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.1.0"

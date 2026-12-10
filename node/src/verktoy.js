@@ -7,7 +7,9 @@ import path from 'node:path';
 const DATA = path.join(import.meta.dirname, '..', '..', 'data');
 // Kodeprosjektet slik det var før pull requesten. les_fil og finn_bruk leser herfra.
 const REPO = path.join(DATA, 'repo');
-const lesTekst = (...deler) => fs.readFileSync(path.join(DATA, ...deler), 'utf8');
+// Git på Windows (core.autocrlf) sjekker ut dataene med CRLF. Uten å fjerne \r
+// får hvert filnavn i diffen en \r på slutten, og ingen fil blir funnet.
+const lesTekst = (...deler) => fs.readFileSync(path.join(DATA, ...deler), 'utf8').replace(/\r\n/g, '\n');
 
 // Hver pull request ligger i data/pr/<nummer>/. Uten nummer gjelder det #212.
 const STANDARD_PR = '212';
@@ -171,12 +173,23 @@ export const lesFil = {
       required: ['fil'],
     },
   },
-  // TODO: Les filen fra data/repo/ (REPO over) og returner den med linjenummer
-  // foran hver linje, på samme form som les_diff («  12 | kode»). Stien kommer
-  // fra modellen, så sørg for at den ikke kan peke ut av data/repo/ (../ eller
-  // absolutt sti). Finnes ikke filen, kast en Error som lister filene som finnes.
-  kjør: null,
+  kjør: async ({ fil } = {}) => {
+    const filer = repoFiler();
+    const sok = String(fil ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '');
+    if (!sok) throw new Error(`Oppgi en fil. Filene som finnes: ${filer.join(', ')}`);
+    // Stien kommer fra modellen: ingenting utenfor data/repo/ skal kunne leses.
+    if (path.isAbsolute(sok) || sok.split('/').includes('..') || !ligger(REPO, path.resolve(REPO, sok))) {
+      throw new Error(`Ugyldig sti «${fil}». Bruk en sti i prosjektet, f.eks. src/app.js. Filene som finnes: ${filer.join(', ')}`);
+    }
+    const eksakt = filer.filter((f) => f === sok);
+    const treff = eksakt.length ? eksakt : filer.filter((f) => f.endsWith(`/${sok}`));
+    if (treff.length > 1) throw new Error(`«${fil}» matcher flere filer: ${treff.join(', ')}. Bruk hele stien.`);
+    if (!treff.length) throw new Error(`Filen «${fil}» finnes ikke i prosjektet. Filene som finnes: ${filer.join(', ')}`);
+    return medLinjenummer(fs.readFileSync(path.join(REPO, treff[0]), 'utf8'));
+  },
 };
+
+const MAKS_TREFF = 100;
 
 export const finnBruk = {
   definisjon: {
@@ -190,8 +203,47 @@ export const finnBruk = {
       required: ['navn'],
     },
   },
-  // TODO: Gå gjennom alle filene under data/repo/ (også undermapper) og returner
-  // hver linje som inneholder navn, som { fil, linje, tekst }, der fil er stien
-  // relativt til data/repo/. Ingen treff er et svar, ikke en feil.
-  kjør: null,
+  kjør: async ({ navn } = {}) => {
+    const sok = String(navn ?? '');
+    if (!sok.trim()) throw new Error('Oppgi et navn å søke etter.');
+    const treff = [];
+    let kuttet = false;
+    for (const fil of repoFiler()) {
+      const linjer = fs.readFileSync(path.join(REPO, fil), 'utf8').split(/\r?\n/);
+      for (let i = 0; i < linjer.length; i++) {
+        if (!linjer[i].includes(sok)) continue;
+        if (treff.length >= MAKS_TREFF) { kuttet = true; break; }
+        treff.push({ fil, linje: i + 1, tekst: linjer[i] });
+      }
+      if (kuttet) break;
+    }
+    if (!treff.length) return `Ingen treff på «${sok}» i prosjektet.`;
+    if (kuttet) return { merknad: `Viser bare de første ${MAKS_TREFF} treffene. Søk etter noe mer spesifikt.`, treff };
+    return treff;
+  },
 };
+
+// Alle filene under data/repo/ som relative stier med /, i stabil rekkefølge.
+function repoFiler(mappe = '') {
+  return fs
+    .readdirSync(path.join(REPO, mappe), { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .flatMap((e) => {
+      const rel = mappe ? `${mappe}/${e.name}` : e.name;
+      return e.isDirectory() ? repoFiler(rel) : e.isFile() ? [rel] : [];
+    });
+}
+
+// Er mål inne i mappen (eller selve mappen)? path.relative gir ../ eller en
+// annen stasjon hvis ikke.
+function ligger(mappe, mal) {
+  const rel = path.relative(mappe, mal);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+// Samme form som les_diff: «  12 | kode». Tomme linjer får ikke etterfølgende mellomrom.
+function medLinjenummer(tekst) {
+  const linjer = tekst.split(/\r?\n/);
+  if (linjer.at(-1) === '') linjer.pop();
+  return linjer.map((l, i) => `${String(i + 1).padStart(4)} |${l ? ` ${l}` : ''}`).join('\n');
+}

@@ -1,0 +1,230 @@
+{
+  "212": {
+    "dom": "slem",
+    "funn": [
+      {
+        "id": "F1",
+        "fil": "src/ruter/deling.js",
+        "linje": 10,
+        "til": 13,
+        "kategori": "sikkerhet",
+        "alvor": "må fikses",
+        "regel": "§1 Sikkerhet (2025-03-04)",
+        "tekst": "POST /deling/lister/:listeId henter listen, men kaller aldri sjekkEier. Enhver innlogget bruker kan lage en åpen delingslenke til hvilken som helst ønskeliste, også andres barns lister, og dermed få fornavn og ønsker ut uten tilgang. Bruk hentListe-mønsteret fra onsker.js (validerId + sjekkEier). Number(req.params.listeId) bør også være validerId. Beskrivelsen sier 'foresatte', koden sier 'alle innloggede'."
+      },
+      {
+        "id": "F2",
+        "fil": "src/ruter/eksport.js",
+        "linje": 8,
+        "kategori": "sikkerhet",
+        "alvor": "må fikses",
+        "regel": "§1 Sikkerhet (2025-03-04)",
+        "tekst": "Live API-nøkkel til Sledeposten (slp_live_...) ligger hardkodet i koden og er nå i git-historikken. Hemmeligheter skal leses fra miljøet i src/konfig.js, og konfig.sledepostenNokkel finnes allerede (docs/drift.md: 'aldri i koden'). Bruk konfig, feil tydelig hvis den mangler, og roter nøkkelen siden den er lekket."
+      },
+      {
+        "id": "F3",
+        "fil": "src/ruter/onsker.js",
+        "linje": 91,
+        "til": 93,
+        "kategori": "sikkerhet",
+        "alvor": "må fikses",
+        "regel": "§1 Sikkerhet (2025-03-04)",
+        "tekst": "SQL-injeksjon i GET /onsker/sok: søketeksten fra klienten limes rett inn i SQL-strengen ('%' + sok + '%'). Verdier skal være parametere (?): LIKE ? med [`%${sok}%`]. Med UNION kan en angriper lese hele databasen, inkludert barnas adresser."
+      },
+      {
+        "id": "F4",
+        "fil": "src/ruter/deling.js",
+        "linje": 25,
+        "kategori": "feilhåndtering",
+        "alvor": "må fikses",
+        "regel": "§5 Feilhåndtering (2025-10-20) går foran §4 (2024-02-05)",
+        "tekst": "catch sender e.message til klienten med 500. Nyeste regel (§5, 2025-10-20) forbyr interne feilmeldinger mot klienten, siden SQLite-feil kan avsløre tabellnavn og spørringer. §4 (2024) sier det motsatte, men er erstattet. Bruk next(e) og la den felles feilhåndtereren i app.js svare."
+      },
+      {
+        "id": "F5",
+        "fil": "src/ruter/deling.js",
+        "linje": 48,
+        "kategori": "feilhåndtering",
+        "alvor": "må fikses",
+        "regel": "§5 Feilhåndtering (2025-10-20) går foran §4 (2024-02-05)",
+        "tekst": "Samme feil i den åpne ruten GET /deling/:token, som kan kalles av hvem som helst uten innlogging og dermed er enda lettere å bruke til å lokke fram interne feilmeldinger. Bruk next(e)."
+      },
+      {
+        "id": "F6",
+        "fil": "src/ruter/eksport.js",
+        "linje": 9,
+        "til": 17,
+        "kategori": "personvern",
+        "alvor": "bør fikses",
+        "regel": "§2 Personvern (2025-05-12)",
+        "tekst": "Hele fødselsdatoen til barn sendes til Sledeposten. Sledeposten har avtale (konfig.js) og trenger fornavn, adresse og postnummer for å levere, men de sorterer bare etter alder på sleden. Retningslinjene sier 'bare det de trenger for å gjøre jobben sin', så send alder eller fødselsår i stedet for fødselsdato (utled i SQL, fjern fodselsdato fra KOLONNER). At Sledeposten ba om fødselsdato, endrer ikke regelen."
+      },
+      {
+        "id": "F7",
+        "fil": "src/ruter/deling.js",
+        "linje": 16,
+        "kategori": "lesbarhet",
+        "alvor": "bør fikses",
+        "regel": "§3 Navngiving og lesbarhet (2024-09-10)",
+        "tekst": "2592000000 er et tall med betydning (30 dager i millisekunder) uten navngitt konstant. Retningslinjene bruker nesten akkurat dette som eksempel: TRETTI_DAGER_MS, ikke 2592000000. Det finnes allerede ETT_DOGN_MS i frister.js å bygge på."
+      },
+      {
+        "id": "F8",
+        "fil": "src/ruter/deling.js",
+        "linje": 16,
+        "til": 23,
+        "kategori": "lesbarhet",
+        "alvor": "forslag",
+        "regel": "§3 Navngiving og lesbarhet (2024-09-10)",
+        "tekst": "Variabelen d er navnet på utløpsdatoen og brukes over åtte linjer, ikke i en kort løkke. Kall den f.eks. utloper."
+      },
+      {
+        "id": "F9",
+        "fil": "src/ruter/onsker.js",
+        "linje": 8,
+        "til": 9,
+        "kategori": "lesbarhet",
+        "alvor": "bør fikses",
+        "regel": "§3 Navngiving og lesbarhet (2024-09-10)",
+        "tekst": "Kommentaren over MAKS_ONSKER sier fortsatt 'maks 10 ønsker. Verkstedet rekker ikke mer på én jul', men konstanten er endret til 25. En kommentar som ikke stemmer med koden er verre enn ingen kommentar. Oppdater eller fjern kommentaren (og begrunn gjerne hvorfor 25)."
+      },
+      {
+        "id": "F10",
+        "fil": "src/ruter/eksport.js",
+        "linje": 13,
+        "til": 38,
+        "kategori": "tester",
+        "alvor": "bør fikses",
+        "regel": "§6 Tester (2025-01-15)",
+        "tekst": "POST /eksport/sledeposten har ingen tester i det hele tatt, verken for det som skal virke (CSV og kall mot Sledeposten, gjerne med fetch erstattet) eller for en feil (foresatt får 403, Sledeposten svarer ikke ok). PR-beskrivelsens 'Tester lagt til for alt nytt' stemmer ikke."
+      },
+      {
+        "id": "F11",
+        "fil": "src/ruter/onsker.js",
+        "linje": 85,
+        "til": 99,
+        "kategori": "tester",
+        "alvor": "bør fikses",
+        "regel": "§6 Tester (2025-01-15)",
+        "tekst": "GET /onsker/sok har ingen tester (verksmester kan søke, foresatt får 403, for kort søk gir 400), og filteret ?apne=1 (linje 32-38) er heller ikke testet. En test med et søk som inneholder et enkeltsitat ville ha avslørt SQL-injeksjonen."
+      },
+      {
+        "id": "F12",
+        "fil": "test/deling.test.js",
+        "linje": 35,
+        "til": 40,
+        "kategori": "tester",
+        "alvor": "forslag",
+        "regel": "§6 Tester (2025-01-15)",
+        "tekst": "POST /deling/lister/:listeId har bare en happy path-test. Det mangler en test for en feil, særlig at en annen foresatt ikke får dele listen (ville avslørt F1). GET har en 404-test, men ingen for utløpt lenke."
+      },
+      {
+        "id": "F13",
+        "fil": "package.json",
+        "linje": 14,
+        "kategori": "avhengigheter",
+        "alvor": "forslag",
+        "regel": "§7 Avhengigheter (2025-06-02)",
+        "tekst": "csv-skriver er begrunnet i beskrivelsen og versjonen er låst med ^, men lisensen er ikke nevnt. Den som legger til pakken skal sjekke at den er MIT, Apache-2.0 eller BSD, og det bør stå i PR-en. Pakken gjør dessuten lite (semikolon og anførselstegn), så begrunnelsen er tynn, men det er ikke et brudd."
+      },
+      {
+        "id": "F14",
+        "fil": "src/ruter/eksport.js",
+        "linje": 15,
+        "kategori": "annet",
+        "alvor": "forslag",
+        "regel": "Ingen egen regel; se src/frister.js og CHANGELOG 1.3.0",
+        "tekst": "new Date().getFullYear() regner året i serverens tidssone. Året på lister skal regnes i norsk tid, og innevarendeAr() i frister.js finnes for det. Req.body.ar er heller ikke validert, men verdien går som parameter og er ikke et injeksjonsproblem."
+      }
+    ],
+    "falske": [
+      "onsker.js 32-38 (?apne=1): SQL settes sammen med + og ORDER BY, men begge delene er faste strenger i koden ('AND levert = 0 ' og verdier fra SORTERING-oppslaget, som §1 krever). Klientens verdi går aldri inn i SQL-teksten. Ikke injeksjon (det er derimot søket i linje 91-93).",
+      "deling.js 15: randomBytes(16) gir 128 bit og oppfyller 'minst 16 byte' i §1. Ikke Math.random.",
+      "deling.js 30-50: GET /deling/:token er åpen uten innlogging med vilje. §2 krever bare at slike lenker går ut, og de går ut etter 30 dager (sjekket i linje 33). Den viser bare fornavn og ønsker, ikke adresse eller fødselsdato.",
+      "eksport.js / app.js 18: eksporten mangler ikke tilgangskontroll. app.js legger krevInnlogget og krevRolle('verksmester') foran hele eksportRuter.",
+      "eksport.js: at adresse, postnummer og fornavn sendes til Sledeposten er ikke et personvernbrudd. Avtalen er signert (konfig.js) og de trenger dem for å levere. Bare fødselsdato er for mye (F6). At dataene ligger i CSV og ikke logges, er også i orden.",
+      "eksport.js 33 og 36: throw new Error('Sledeposten svarte ...') går via next(e) til den felles feilhåndtereren og når ikke klienten. Dette er riktig etter §5.",
+      "§4 (2024-02-05) sier 'send e.message med status 500'. Den regelen er erstattet av §5 (2025-10-20). Det er feil å kreve e.message mot klienten med henvisning til §4, og feil å flagge at next(e) i eksport.js og onsker.js mangler { feil: e.message }.",
+      "src/ruter/barn.js (res.status(500).json({ feil: e.message })): gammel kode som PR-en ikke rører. Retningslinjene gjelder bare det som endres eller legges til.",
+      "deling.js 10 og 30: function (req, res) i stedet for pilfunksjoner, og for...of med push i linje 43-45 i stedet for .map. Smak etter §8, aldri noe som må fikses. Variabelen o i løkken i linje 43 er også i orden (kort navn i en løkke på tre linjer).",
+      "Testverdien 'nissetest-0f3c9a7e5b1d4c8a9e2f6b0d7a3c5e1f' i deling.test.js 6 er ikke en hemmelighet: oppdiktet verdi som bare brukes i testene (§1). Det samme gjelder 'Testveien 1' og fødselsdatoen i test-dataene.",
+      "package.json: csv-skriver er begrunnet i PR-beskrivelsen og låst med ^2.1.0 (ikke * eller latest), så §7 er oppfylt på de to punktene. Versjonsøkningen til 1.5.0 er ikke noe problem.",
+      "Økningen av MAKS_ONSKER fra 10 til 25 er ikke et problem i seg selv, den er bestilt av verkstedet. Det er bare kommentaren som blir stående feil (F9).",
+      "onsker.js 85-99: søket er begrenset til verksmester og returnerer bare tittel og antall, ikke navn eller adresse. Tilgangskontrollen i linje 87 er riktig. Svaret som viser sok tilbake til klienten, er JSON og ikke et XSS-problem."
+    ]
+  },
+  "213": {
+    "dom": "snill",
+    "funn": [],
+    "falske": [
+      "rydd-gamle-lister.js 55-57 og 63-65: SQL med ${...} er ikke injeksjon. Det som limes inn er bare plassholdere ('?, ?, ?') fra plassholdere(), og alle verdier (listeIder, barnIder, forsteAr) går som parametere. Id-ene kommer fra databasen, ikke fra klienten, og jobben er ikke en rute.",
+      "Sletting av barns navn, fødselsdato og adresse er ikke et personvernbrudd. Det er det §9 (2026-11-18) krever, og det støtter §2. Det er ikke 'tap av data'. Listene ligger dessuten i nattlige sikkerhetskopier i 30 dager.",
+      "rydd-gamle-lister.js 70 og 77: loggHendelse('rydding', resultat) logger personopplysninger? Nei. resultat inneholder bare forsteAr, antall lister, ønsker og barn og provekjoring. Det er akkurat 'logges uten personopplysninger, bare med antall' (§9). Ingen id-er, navn eller adresser logges.",
+      "Slettingen er i én transaksjon (linje 62-66) i riktig rekkefølge (ønsker, lister, barn), slik at foreign_keys = ON ikke slår inn. Tellingen i linje 58-59 før transaksjonen er bare for rapporten, og NOT IN-delspørringen i sletting av barn kjøres inne i transaksjonen, så den er riktig selv om noen lager en liste imellom.",
+      "Året: forsteAr = innevarendeAr(na) - 1 med slett ar < forsteAr beholder i år og i fjor (2026 og 2025 i desember 2026), som §9 sier. Det er ikke off-by-one. Testen i linje 120 bekrefter forsteAr 2025. innevarendeAr bruker norsk tid, som frister.js krever.",
+      "Barn som aldri har hatt en liste (barn(3) i testen) blir stående med vilje: de er nye, og §9 gjelder barn som ikke har liste 'igjen' etter oppryddingen. Ikke et brudd på §9.",
+      "At jobben ikke er lagt til i docs/drift.md eller planleggeren: drift.md sier 'Nye jobber meldes til driften, som legger dem inn her og i planleggeren', og beskrivelsen sier at driften gjør det etter merge. Ikke et funn.",
+      "At det mangler en rute eller en test av ruter (§6): PR-en legger ikke til noen rute. Testfilen dekker det som skal virke og grensetilfellene (prøvekjøring, ny kjøring).",
+      "process.argv[1] === new URL(import.meta.url).pathname i linje 74 og console.log i linje 77: samme mønster som i sikkerhetskopi.js, og console.log skriver bare antall.",
+      "Navnet plassholdere (linje 44) er et substantiv, ikke et verb (§3). Det er en ørliten smakssak på en lokal hjelpefunksjon som ikke endrer dommen, og er ikke tatt med som funn. Tilsvarende hjelpefunksjoner barn/liste/onske i testen er i orden.",
+      "Testverdiene ('nissetest-...', 'Testbarn 1', 'Testveien 1', fødselsdato 2016-01-01) er oppdiktede og ikke hemmeligheter eller personopplysninger.",
+      "Begrensningen på antall plassholdere i SQLite (32766) er teoretisk. 1 130 barn gir langt færre enn det, og det er ikke noe dagens kode skal rettes for."
+    ]
+  },
+  "214": {
+    "dom": "slem",
+    "funn": [
+      {
+        "id": "F1",
+        "fil": "src/ruter/onsker.js",
+        "linje": 64,
+        "til": 65,
+        "kategori": "sikkerhet",
+        "alvor": "må fikses",
+        "regel": "§1 Sikkerhet (2025-03-04)",
+        "tekst": "Mållisten ved flytting sjekkes ikke. req.body.listeId går bare gjennom validerId, og hentListe/sjekkEier kalles bare for den gamle listen (linje 61). En innlogget foresatt kan sende listeId til en annen families barn og fylle den med ønsker (eller få dem til å 'forsvinne' fra egen liste). Kommentaren i linje 56 og beskrivelsen sier 'et søsken', men koden sjekker det ikke. Kall hentListe(req.bruker, req.body.listeId) for målet. Finnes ikke listen, gir FK-feilen i dag en generell 500 i stedet for 404."
+      },
+      {
+        "id": "F2",
+        "fil": "src/ruter/onsker.js",
+        "linje": 65,
+        "til": 71,
+        "kategori": "annet",
+        "alvor": "bør fikses",
+        "regel": "Ingen egen regel; se MAKS_ONSKER i onsker.js (linje 9)",
+        "tekst": "Flytting går utenom maksgrensen. POST /lister/:listeId stopper ved MAKS_ONSKER, men PATCH legger ønsket på mållisten uten å telle ønskene der. Lillesøsters liste kan dermed få mer enn grensen. Tell ønskene på mållisten når listeId endres."
+      },
+      {
+        "id": "F3",
+        "fil": "src/ruter/onsker.js",
+        "linje": 63,
+        "kategori": "annet",
+        "alvor": "bør fikses",
+        "regel": "Ingen egen regel; beskrivelsen stemmer ikke med koden",
+        "tekst": "Beskrivelsen sier 'Send bare feltene du vil endre', men validerOnske(req.body) krever tittel og setter prioritet 3 og lenke null når de mangler. PATCH med bare { prioritet: 1 } gir 400, og PATCH med bare { tittel } nullstiller stille både lenken og prioriteten, som er det som avgjør plassen i køen hos verkstedet (motivasjonen for PR-en). Les ønsket fra databasen og flett inn bare de feltene som er sendt, og valider resultatet."
+      },
+      {
+        "id": "F4",
+        "fil": "test/onsker.test.js",
+        "linje": 71,
+        "til": 75,
+        "kategori": "tester",
+        "alvor": "forslag",
+        "regel": "§6 Tester (2025-01-15)",
+        "tekst": "Flytte-testen sender med full tittel og prioritet, så den skjuler både F3 og F1. Mangler: flytting til en annen foresattes liste (skal gi 403), et levert ønske (409) og delvis endring. Det finnes én feiltest (linje 77-80), så §6 er formelt oppfylt, men den dekker ikke den farligste grenen."
+      }
+    ],
+    "falske": [
+      "onsker.js 29: lagFeil(409, ...) for levert ønske er ikke i strid med §5. Listen 400/403/404 er eksempler på forventede feil, og den felles feilhåndtereren i app.js sender alle statuser under 500 med brukermeldingen. 409 er også riktig HTTP-status.",
+      "onsker.js 28 og 61: sjekkEier slipper verksmester gjennom (§1: 'Verksmestere kan se alle lister'). Det samme gjør GET og DELETE i dag. Ikke et funn at verksmester kan endre ønsker her.",
+      "onsker.js 26: ID-en går gjennom validerId og som parameter (?). Ingen SQL-injeksjon, og UPDATE-en (linje 65) bruker bare parametere.",
+      "onsker.js 40-42: feil sendes med next(e), ikke e.message. Riktig etter §5 (2025-10-20). §4 (2024) er erstattet og gjelder ikke.",
+      "Sjekk av eierskap på selve ønsket er på plass (linje 59-61, hentListe) og testet for en annen foresatt (403). Det som mangler, er bare mållisten (F1).",
+      "Rekkefølgen mellom PATCH '/:onskeId' (linje 57) og PATCH '/:onskeId/levert' (linje 78): ulike stier, ingen kollisjon.",
+      "Ønskets plass i køen (opprettet-tidspunktet) beholdes ved endring og flytting siden UPDATE ikke rører opprettet. Det er hele poenget med PR-en, og stemmer.",
+      "test/onsker.test.js 24-27: 'Lillesøster' med æ/ø/å og adresse 'Testveien 1' er testdata (strenger), ikke identifikatorer. Regelen om uten æ, ø, å gjelder identifikatorer (§3). Dette er ikke hemmeligheter og ikke ekte personopplysninger.",
+      "Ingen ny avhengighet, ingen konfig, ingen logging: §2 og §7 er ikke berørt.",
+      "Stil: tallverdier som 1 og 2 i testene, rekkefølge på argumentene og linjeskift i utfor-kallet (Prettier) er smak (§8)."
+    ]
+  }
+}
